@@ -69,7 +69,7 @@ An example workflow could be:
 4. Reload Seed in-game (default bind: F5)
 5. Repeat 3. and 4.
 
-Keep in mind that `on spawn` will not trigger if you Reload Seed on an already started savefile. If you want to add new `on spawn` triggers without starting a new savefile, you can add a temporary `on reload` which will trigger from Reload Seed.
+Keep in mind that `on spawn` will not trigger if you Reload Seed on an already started savefile. If you want to add new `on spawn` events without starting a new savefile, you can add a temporary `on reload` which will trigger from Reload Seed.
 
 Important note: `seed_core` is a snippet that sets up many randomizer essentials such as enabling fast travel. It's always included in generated seeds, but in your plando you need to explicitly `!include("seed_core")`. You should almost always do this!
 
@@ -153,9 +153,15 @@ You can also find UberStates using the Pathfinder Helper, which comes installed 
 
 Some useful groups to know in general are `player` (life, energy, mouse position, ...), `modifications` (rando modifications to vanilla behaviours) and `rng` (random number generator).
 
-## Triggers
+## Event Bindings
 
-`on <trigger> <action>`
+`on <event> <action>`
+
+Events represent something happening inside the game, such as a pickup being collected or the player selecting an item in the rando wheel.
+
+Actions declare what the randomizer should do in reaction, such as give a skill or show a message.
+
+Event Bindings assign Actions to Events.
 
 ##### Example
 
@@ -166,59 +172,15 @@ on Marsh.Spawn.FirstSL spirit_light(50)
 
 ##### Notes
 
-There are three different types of triggers:
+There are different types of events:
 
-- [Client Events](#client-events)
-- [UberState Bindings](#uberstate-bindings)
-- [Conditions](#conditions)
+- [UberState Conditions](#uberstate-conditions)
+- [UberState Change Events](#uberstate-change-events)
+- [Game Events](#game-events)
+- [Wheel Events](#wheel-events)
+- [Shape Events](#shape-events)
 
-### Client Events
-
-`on <client_event> <action>`
-
-##### Example
-
-```wotws
-// This is what the Spawn With Sword snippet does.
-on spawn skill(Sword)
-```
-
-##### Notes
-
-Client Events are special triggers for specific tasks. These are all of them:
-
-- `spawn` - Trigger when starting a new file,
-- `reload` - Trigger when starting a new file or loading the seed into an active file,
-- `respawn` - Trigger when respawning after death, void etc.,
-- `binding1` - Trigger on keybind,
-- `binding2` - Trigger on keybind,
-- `binding3` - Trigger on keybind,
-- `binding4` - Trigger on keybind,
-- `binding5` - Trigger on keybind,
-- `teleport` - Trigger on Teleport,
-- `progress_message` - Trigger on the Show Progress keybind,
-- `tick` - Trigger every frame,
-- `inkwater_trial_text_request` - Trigger when the Inkwater trial reward text should be updated,
-- `hollow_trial_text_request` - Trigger when the Hollow trial reward text should be updated,
-- `wellspring_trial_text_request` - Trigger when the Wellspring trial reward text should be updated,
-- `woods_trial_text_request` - Trigger when the Woods trial reward text should be updated,
-- `reach_trial_text_request` - Trigger when the Reach trial reward text should be updated,
-- `depths_trial_text_request` - Trigger when the Depths trial reward text should be updated,
-- `luma_trial_text_request` - Trigger when the Luma trial reward text should be updated,
-- `wastes_trial_text_request` - Trigger when the Wastes trial reward text should be updated,
-
-### UberState Bindings
-
-`on change <uber_state> <action>`
-
-##### Example
-
-```wotws
-// Whenever the player gains or loses gorlek ore they will see a message with their current amount.
-on change player.gorlekOre item_message("I love ore and now I have " + player.gorlekOre)
-```
-
-### Conditions
+### UberState Conditions
 
 `on <condition> <action>`
 
@@ -236,9 +198,92 @@ on player.spiritLight > 4000 item_message("You're rich!")
 
 ##### Notes
 
-Conditions trigger when their value changes from `false` to `true`.
+UberState Conditions trigger when their value changes from `false` to `true`.
 
 For example, `on player.spiritLight > 4000` will trigger when the spirit light changes from 4000 to 4100, but it won't trigger again if it then changes from 4100 to 4150. If the player loses spirit light, dropping to 4000 or less and then goes above 4000 a second time, it will trigger again. `on Marsh.Spawn.FirstSL || Marsh.Spawn.LeftLF` will trigger when the player collects the first of these two pickups, but not again when they collect the other. `on Marsh.Spawn.FirstSL && Marsh.Spawn.LeftLF` will only trigger once the player collected both pickups.
+
+Only UberStates are supported in these conditions. For example, you cannot use `on is_in_rectangle(0, 0, 10000, 10000)` (In this case, use a [Shape Event](#shape-events) instead).
+
+### UberState Change Events
+
+`on change <uber_state> <action>`
+
+##### Example
+
+```wotws
+// Whenever the player gains or loses gorlek ore they will see a message with their current amount.
+on change player.gorlekOre item_message("I love ore and now I have " + player.gorlekOre)
+```
+
+##### Notes
+
+UberState Bindings trigger whenever the UberState changes to a different value.
+
+### Game Events
+
+`on <game_event> <action>`
+
+##### Example
+
+```wotws
+// This is part of what the Spawn With Sword snippet does.
+on spawn skill(Sword)
+```
+
+##### Notes
+
+Game Events trigger at specific moments in a savefiles lifecycle. These are all of them:
+
+- `spawn` - Trigger when starting a new file
+- `reload` - Trigger when starting a new file or loading the seed into an active file
+- `respawn` - Trigger when respawning after death, void etc.
+- `tick` - Trigger every frame
+- `binding1` - Trigger on keybind
+- `binding2` - Trigger on keybind
+- `binding3` - Trigger on keybind
+- `binding4` - Trigger on keybind
+- `binding5` - Trigger on keybind
+- `progress_message` - Trigger on the Show Progress keybind
+
+### Wheel Events
+
+```wotws
+on wheel <wheel_id> <wheel_item_position> <action>
+on wheel_ability1 <wheel_id> <wheel_item_position> <action>
+on wheel_ability2 <wheel_id> <wheel_item_position> <action>
+on wheel_ability3 <wheel_id> <wheel_item_position> <action>
+```
+
+##### Example
+
+```wotws
+on spawn set_wheel_item_name("root", Top, "Echo")
+on wheel "root" Top priority_message("Echo")
+```
+
+##### Notes
+
+Wheel Events trigger when the player uses on of their ability binds while hovering an item in the rando wheel. In combination with the [Wheel Functions](#wheels) this allows you to create custom interactive menues inside the rando wheel.
+
+`on wheel ...` will trigger regardless of which ability bind was pressed. You can use the more granular `on wheel_ability*` events if you want to perform different actions depending on which bind is pressed.
+
+### Shape Events
+
+```wotws
+on enter_shape <id> <action>
+on leave_shape <id> <action>
+```
+
+##### Example
+
+```wotws
+on spawn circle_shape("spawn", -799, -4310, 10)
+on leave_shape "spawn" item_message("Don't leave!")
+```
+
+##### Notes
+
+Shape Events trigger when the player enters or leaves a shape previously created with the [Shape Functions](#shapes).
 
 ## Actions
 
@@ -911,7 +956,7 @@ on binding1 free_message("<3", "Forever with you!")
 on binding1 {
     free_message_uninitialized("<3")
     set_message_text("<3", "Forever with you!")
-    free_message_show("<3", true, true)
+    show_free_message("<3", true, true)
 }
 ```
 
@@ -934,14 +979,14 @@ free_message_uninitialized(id: String)
 ```wotws
 on spawn {
     free_message_uninitialized("mouse_pos")
-    free_message_show("mouse_pos", false, false) // No fade or sound effect
+    show_free_message("mouse_pos", false, false) // No fade or sound effect
 }
 on tick set_message_text("mouse_pos", player.mouseWorldPositionX + ", " + player.mouseWorldPositionY)
 ```
 
 ##### Notes
 
-Same as [free_message](#free_message), but starting empty and hidden. This means nothing will be visible until you use at least [set_message_text](#set_message_text) and [free_message_show](#free_message_show)
+Same as [free_message](#free_message), but starting empty and hidden. This means nothing will be visible until you use at least [set_message_text](#set_message_text) and [show_free_message](#show_free_message)
 
 #### destroy_message
 
@@ -1101,25 +1146,25 @@ Defaults to `Relative`.
 
 See [Coordinate Systems](#coordinate-systems) for possible values.
 
-#### free_message_show
+#### show_free_message
 
 ```wotws
-free_message_show(id: String, fade: Boolean, sound: Boolean)
+show_free_message(id: String, fade: Boolean, sound: Boolean)
 ```
 
 ##### Notes
 
-Shows a free message created with [free_message_uninitialized](#free_message_uninitialized) or previously hidden with [free_message_hide](#free_message_hide).
+Shows a free message created with [free_message_uninitialized](#free_message_uninitialized) or previously hidden with [hide_free_message](#hide_free_message).
 
-#### free_message_hide
+#### hide_free_message
 
 ```wotws
-free_message_hide(id: String, fade: Boolean)
+hide_free_message(id: String, fade: Boolean)
 ```
 
 ##### Notes
 
-Hides a free message. It can later be shown again with [free_message_show](#free_message_show).
+Hides a free message. It can later be shown again with [show_free_message](#show_free_message).
 
 ### Common Item Texts
 
@@ -1355,7 +1400,7 @@ on spawn store_without_triggers(Marsh.Spawn.FirstSL, true) // This will make the
 
 ##### Notes
 
-Identical to [store](#store), but prevents any [Triggers](#triggers) from happening as a direct consequence of this UberState change. The expected type of the value depends on the type of the UberState.
+Identical to [store](#store), but prevents any [Events](#events) from triggering as a direct consequence of this UberState change. The expected type of the value depends on the type of the UberState.
 
 #### store_defaults
 
@@ -1365,7 +1410,7 @@ store_defaults()
 
 ##### Notes
 
-Sets all UberStates to the value they have by default after starting a new file on an empty seed. You may want to `trigger_client_event(spawn)` afterwards to restore the state after spawning.
+Sets all UberStates to the value they have by default after starting a new file on an empty seed. You may want to `trigger_game_event(spawn)` afterwards to restore the state after spawning.
 
 #### store_defaults_exclude
 
@@ -1435,8 +1480,6 @@ You can customize the prices, texts and icons in shops.
 
 If you don't manually specify anything, seedgen will do its best to insert reasonable defaults for you.
 
-Shop data is stored in the savefile, so you don't have to recreate it on reload.
-
 #### Example
 
 ```wotws
@@ -1503,75 +1546,53 @@ set_shop_item_hidden(uber_identifier: UberIdentifier, hidden: Boolean)
 set_shop_item_locked(uber_identifier: UberIdentifier, locked: Boolean)
 ```
 
-### Position Triggers
+### Shapes
 
-You can detect when Ori enters or leaves places in the world using position triggers.
+You can detect when Ori enters or leaves places in the world using shapes.
 
 They are generally recommended over using `player.positionX` / `player.positionY`. If you want to detect the current area as a whole, you can use `player.area`.
 
-Position triggers are **not** stored in the savefile, so you should always create them `on reload` to ensure they don't disappear when the player reloads.
-
-#### position_trigger_rectangle
+#### rectangle_shape
 
 ```wotws
-position_trigger_rectangle(id: String, x1: Float, y1: Float, x2: Float, y2: Float)
+rectangle_shape(id: String, x1: Float, y1: Float, x2: Float, y2: Float)
 ```
 
 ##### Notes
 
-Creates a new position trigger in the shape of a rectangle defined by points `x1, y1` and `x2, y2`. This won't have an effect on its own, but you can reference the `id` using the functions below.
+Creates a new shape defined by points `x1, y1` and `x2, y2`. This won't have an effect on its own, but you can reference the `id` using [Shape Events](#shape-events).
 
-#### position_trigger_circle
+#### circle_shape
 
 ```wotws
-position_trigger_circle(id: String, x: Float, y: Float, r: Float)
+circle_shape(id: String, x: Float, y: Float, r: Float)
 ```
 
 ##### Notes
 
-Creates a new position trigger in the shape of a circle around `x, y` with radius `r`. This won't have an effect on its own, but you can reference the `id` using the functions below.
+Creates a new shape around `x, y` with radius `r`. This won't have an effect on its own, but you can reference the `id` using [Shape Events](#shape-events).
 
-#### position_trigger_destroy
+#### destroy_shape
 
 ```wotws
-position_trigger_destroy(id: String)
+destroy_shape(id: String)
 ```
 
 ##### Notes
 
-Destroys the position trigger `id`.
+Destroys the shape `id`.
 
-Note that this will not trigger the `position_trigger_leave_callback`, so if any cleanup is required in case the player is currently inside, you have to do it yourself.
+Note that this will not trigger any `on leave_shape` events, so if any cleanup is required in case the player is currently inside, you have to do it yourself.
 
-#### position_trigger_enter_callback
+#### is_in_shape
 
 ```wotws
-position_trigger_enter_callback(id: String, action: Action)
+is_in_shape(id: String) -> Boolean
 ```
 
 ##### Notes
 
-`action` will trigger when Ori enters the shape defined by the position trigger.
-
-#### position_trigger_leave_callback
-
-```wotws
-position_trigger_leave_callback(id: String, action: Action)
-```
-
-##### Notes
-
-`action` will trigger when Ori leaves the shape defined by the position trigger.
-
-#### is_in_position_trigger
-
-```wotws
-is_in_position_trigger(id: String) -> Boolean
-```
-
-##### Notes
-
-Returns `true` if Ori is in the shape defined by the position trigger.
+Returns `true` if Ori is in the shape defined by the shape.
 
 #### is_in_rectangle
 
@@ -1601,22 +1622,20 @@ It looks like the weapon wheel: A ring with 12 selectable items. Each item can h
 
 The `OpenRandoWheel` bind initially opens the `"root"` wheel, which has a default item at `TopLeft` for all the builtin randomizer actions. Any other items in the root wheel you might be familiar with come from snippets, most notably `progress_helper`.
 
-Wheel items are **not** stored in the savefile, so you should always create them `on reload` to ensure they don't disappear when the player reloads.
-
 #### Example
 
 ```wotws
-on reload {
-    set_wheel_item_data("root", Top, "Shard Lexicon", "[Ability1]View", Overcharge)
-    set_wheel_item_all_actions("root", Top, switch_wheel("shards"))
+on spawn set_wheel_item_data("root", Top, "Shard Lexicon", "[Ability1]View", Overcharge)
+on wheel "root" Top switch_wheel("shards")
 
-    set_wheel_item_data("shards", Top, "Overcharge", "[Ability1]Details", Overcharge)
-    set_wheel_item_all_actions("shards", Top, priority_message("Halves energy costs"))
-    set_wheel_item_data("shards", TopRight, "TripleJump", "[Ability1]Details", TripleJump)
-    set_wheel_item_all_actions("shards", TopRight, priority_message("Gives another Double Jump"))
-    set_wheel_item_data("shards", RightTop, "Wingclip", "[Ability1]Details", Wingclip)
-    set_wheel_item_all_actions("shards", RightTop, priority_message("Double damage against flying enemies, except for Shriek but including Willow Stone"))
-}
+on spawn set_wheel_item_data("shards", Top, "Overcharge", "[Ability1]Details", Overcharge)
+on wheel "shards" Top priority_message("Halves energy costs")
+
+on spawn set_wheel_item_data("shards", TopRight, "TripleJump", "[Ability1]Details", TripleJump)
+on wheel "shards" TopRight priority_message("Gives another Double Jump")
+
+on spawn set_wheel_item_data("shards", RightTop, "Wingclip", "[Ability1]Details", Wingclip)
+on wheel "shards" RightTop priority_message("Double damage against flying enemies, except for Shriek but including Willow Stone")
 ```
 
 See [Wheel Item Positions](#wheel-item-positions) for possible values in the second argument of most wheel related functions.
@@ -1630,9 +1649,9 @@ set_wheel_item_data(wheel: String, position: WheelItemPosition, name: String, de
 ##### Example
 
 ```wotws
-on reload set_wheel_item_data("root", Bottom, "Mysterious letter", "1612125 92019 41147518152119 2015 715 11215145", Placeholder)
+on spawn set_wheel_item_data("root", Bottom, "Mysterious letter", "1612125 92019 41147518152119 2015 715 11215145", Placeholder)
 // Equivalent to:
-on reload {
+on spawn {
     set_wheel_item_name("root", Bottom, "Mysterious letter")
     set_wheel_item_description("root", Bottom, "1612125 92019 41147518152119 2015 715 11215145")
     set_wheel_item_icon("root", Bottom, Placeholder)
@@ -1675,52 +1694,6 @@ See [Icons](#icons) for possible values.
 set_wheel_item_color(wheel: String, position: WheelItemPosition, red: Integer, green: Integer, blue: Integer, alpha: Integer)
 ```
 
-#### set_wheel_item_all_actions
-
-```wotws
-set_wheel_item_all_actions(wheel: String, position: WheelItemPosition, action: Action)
-```
-
-##### Examples
-
-```wotws
-on reload {
-    set_wheel_item_data("root", Top, "Echo", "[Ability1]Shout", Ricochet)
-    set_wheel_item_all_actions("root", Top, priority_message("Echo"))
-}
-// Equivalent to:
-on reload {
-    set_wheel_item_name("root", Top, "Echo")
-    set_wheel_item_description("root", Top, "[Ability1]Shout")
-    set_wheel_item_icon("root", Top, Ricochet)
-    set_wheel_item_action("root", Top, Ability1, priority_message("Echo"))
-    set_wheel_item_action("root", Top, Ability2, priority_message("Echo"))
-    set_wheel_item_action("root", Top, Ability3, priority_message("Echo"))
-}
-```
-
-##### Notes
-
-Sets an action to perform when any ability bind is pressed while the wheel item is selected.
-
-See [set_wheel_item_action](#set_wheel_item_action) to control individual binds.
-
-#### set_wheel_item_action
-
-```wotws
-set_wheel_item_action(wheel: String, position: WheelItemPosition, bind: WheelBind, action: Action)
-```
-
-##### Notes
-
-Sets an action to perform when the specified ability bind is pressed while the wheel item is selected.
-
-See [set_wheel_item_all_actions](#set_wheel_item_all_actions) to set all ability binds at once.
-
-##### Notes
-
-See [Wheel Binds](#wheel-binds) for possible values.
-
 #### destroy_wheel_item
 
 ```wotws
@@ -1749,12 +1722,10 @@ reset_all_wheels()
 
 You can create teleporter icons anywhere on the map that the player can warp to.
 
-Warp Icons are stored in the savefile, so you don't have to recreate them on reload.
-
-#### create_warp_icon
+#### warp_icon
 
 ```wotws
-create_warp_icon(id: String, x: Float, y: Float)
+warp_icon(id: String, x: Float, y: Float)
 ```
 
 ##### Notes
@@ -1866,7 +1837,7 @@ warp(x: Float, y: Float)
 
 Forcefully warps Ori to `x, y` using the normal warp animation.
 
-See [create_warp_icon](#create_warp_icon) to create a permanent icon on the map instead or [instant_warp](#instant_warp) to skip the animation.
+See [warp_icon](#warp_icon) to create a permanent icon on the map instead or [instant_warp](#instant_warp) to skip the animation.
 
 #### instant_warp
 
@@ -1878,7 +1849,7 @@ instant_warp(x: Float, y: Float)
 
 Forcefully warps Ori to `x, y` without any animation. Note that this increases the risk of falling out of bounds at the destination since the warp animation is also responsible for preloading.
 
-See [create_warp_icon](#create_warp_icon) to create a permanent icon on the map instead or [warp](#warp) to warp more safely with an animation.
+See [warp_icon](#warp_icon) to create a permanent icon on the map instead or [warp](#warp) to warp more safely with an animation.
 
 #### equip
 
@@ -1900,17 +1871,17 @@ unequip(equipment: Equipment)
 
 See [Equipment](#equipment) for possible values.
 
-#### trigger_client_event
+#### trigger_game_event
 
 ```wotws
-trigger_client_event(client_event: ClientEvent)
+trigger_game_event(game_event: GameEvent)
 ```
 
 ##### Notes
 
-Triggers everything that's `on <client_event>`.
+Triggers everything that's `on <game_event>`.
 
-See [Client Events](#client-events) for a list of possible values.
+See [Game Events](#game-events) for a list of possible values.
 
 #### trigger_keybind
 
@@ -1948,10 +1919,10 @@ set_trial_hint(uber_identifier: UberIdentifier, text: String)
 
 Sets the text displayed above an activated trial start pedestal.
 
-#### create_stats_entry
+#### stats_entry
 
 ```wotws
-create_stats_entry(icon: MapIcon, label: String)
+stats_entry(icon: MapIcon, label: String)
 ```
 
 ##### Notes
@@ -2025,7 +1996,7 @@ Passing arguments to custom functions is not currently supported. Use [variables
 
 ## Commands
 
-Where triggers and actions are instructions for the randomizer, commands are instructions for the compiler and seed generator. They provide features such as code splitting, adding settings to your snippet or customizing random placements.
+Where event bindings are instructions for the randomizer, commands are instructions for the compiler and seed generator. They provide features such as code splitting, adding settings to your snippet or customizing random placements.
 
 ### Including Files
 
@@ -2120,7 +2091,7 @@ on binding1 keybind_event()
 ```wotws
 !include_icon(explosions_icon, "icons/explosions.png")
 // Now you can use the icon anywhere
-on reload set_wheel_item_icon("root", Bottom, explosions_icon)
+on spawn set_wheel_item_icon("root", Bottom, explosions_icon)
 ```
 
 ##### Notes
@@ -2143,7 +2114,7 @@ Note that the game can only correctly render images with an alpha channel. PNGs 
 // This icon ships with the randomizer
 !builtin_icon(minimap_icon, "assets/icons/wheel/minimap.png")
 // Now you can use the icon anywhere
-on reload set_wheel_item_icon("root", Bottom, minimap_icon)
+on spawn set_wheel_item_icon("root", Bottom, minimap_icon)
 ```
 
 ##### Notes
@@ -2710,7 +2681,7 @@ See [Areas](#areas) for possible values.
 #### item_on
 
 ```wotws
-!item_on(<identifier>, <trigger>)
+!item_on(<identifier>, <event>)
 ```
 
 ##### Example
@@ -3196,14 +3167,6 @@ LeftBottom
 Left
 LeftTop
 TopLeft
-```
-
-### Wheel Binds
-
-```wotws
-Ability1
-Ability2
-Ability3
 ```
 
 ### Game Difficulties
